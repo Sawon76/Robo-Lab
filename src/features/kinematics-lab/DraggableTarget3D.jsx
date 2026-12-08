@@ -11,7 +11,10 @@ export default function DraggableTarget3D({
   target,
   reachable = true,
   visible = true,
+  labelPrefix = 'Target',
   onChangeTarget,
+  onDragStart,
+  onDragEnd,
 }) {
   const [targetObj, setTargetObj] = useState(null);
   const draggingRef = useRef(false);
@@ -57,7 +60,7 @@ export default function DraggableTarget3D({
               reachable ? 'bg-emerald-700' : 'bg-red-600'
             }`}
           >
-            Target ({target.x.toFixed(2)}, {target.y.toFixed(2)}, {target.z.toFixed(2)})
+            {labelPrefix} ({target.x.toFixed(2)}, {target.y.toFixed(2)}, {target.z.toFixed(2)})
           </span>
         </SceneLabel3D>
       </group>
@@ -82,9 +85,11 @@ export default function DraggableTarget3D({
           size={0.62}
           onMouseDown={() => {
             draggingRef.current = true;
+            onDragStart?.();
           }}
           onMouseUp={() => {
             draggingRef.current = false;
+            onDragEnd?.();
           }}
           onObjectChange={() => {
             if (!targetObj) return;

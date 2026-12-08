@@ -26,6 +26,7 @@ import { useAppStore } from '../store/useAppStore.js';
 import { JOINT_COLORS } from '../constants/jointColors.js';
 import RoboScene from '../components/three/RoboScene.jsx';
 import WorkEnvelope from '../features/envelope/WorkEnvelope.jsx';
+import DraggableTarget3D from '../features/kinematics-lab/DraggableTarget3D.jsx';
 import TrajectoryPath3D from '../features/pendant/TrajectoryPath3D.jsx';
 import JointTrajectoryCharts from '../features/graphs/JointTrajectoryCharts.jsx';
 import {
@@ -108,11 +109,13 @@ export default function TeachPendantPage() {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Jog state
-  const [jogMode, setJogMode] = useState('joint'); // 'joint' | 'cartesian'
+  const [jogMode, setJogMode] = useState('joint'); // 'joint' | 'cartesian' | 'manual'
   const [jointStepScale, setJointStepScale] = useState(1); // 1x or 5x
   const [cartStepM, setCartStepM] = useState(0.05);
   const [jogWarning, setJogWarning] = useState(null);
   const jogIntervalRef = useRef(null);
+  const isDraggingGripperRef = useRef(false);
+  const [manualTarget, setManualTarget] = useState(() => ({ ...kin.fk(manualQ).position }));
 
   // Program state
   const [waypoints, setWaypoints] = useState(() => {
@@ -240,6 +243,17 @@ export default function TeachPendantPage() {
   const activeQ = sampledFrame ? sampledFrame.q : manualQ;
   const fkOut = useMemo(() => kin.fk(activeQ), [kin, activeQ]);
 
+  // Keep manual drag gizmo aligned with gripper position whenever not actively dragging
+  useEffect(() => {
+    if (!isDraggingGripperRef.current) {
+      setManualTarget({
+        x: Number(fkOut.position.x.toFixed(3)),
+        y: Number(fkOut.position.y.toFixed(3)),
+        z: Number(fkOut.position.z.toFixed(3)),
+      });
+    }
+  }, [fkOut.position.x, fkOut.position.y, fkOut.position.z]);
+
   // Playback RAF loop
   useEffect(() => {
     if (!isPlaying || plan.totalDuration <= 0) return undefined;
@@ -316,6 +330,36 @@ export default function TeachPendantPage() {
     },
     [robotId, kin, cartStepM, setAllJoints]
   );
+
+  const handleManualGripperDrag = useCallback(
+    (nextTarget) => {
+      setIsPlaying(false);
+      setPlaybackActive(false);
+      setManualTarget(nextTarget);
+      const current = useAppStore.getState().jointsByRobot[robotId];
+      const solved = solveNearestIK(kin, nextTarget, current);
+      if (solved.reachable) {
+        setJogWarning(null);
+        setAllJoints(robotId, solved.q);
+      } else {
+        setJogWarning(
+          solved.reasons[0] ||
+            `Target (${nextTarget.x.toFixed(2)}, ${nextTarget.y.toFixed(2)}, ${nextTarget.z.toFixed(2)}) m is outside workspace.`
+        );
+      }
+    },
+    [robotId, kin, setAllJoints]
+  );
+
+  const handleManualDragEnd = useCallback(() => {
+    isDraggingGripperRef.current = false;
+    const pos = kin.fk(useAppStore.getState().jointsByRobot[robotId]).position;
+    setManualTarget({
+      x: Number(pos.x.toFixed(3)),
+      y: Number(pos.y.toFixed(3)),
+      z: Number(pos.z.toFixed(3)),
+    });
+  }, [kin, robotId]);
 
   const startHoldJog = (fn) => {
     stopHoldJog();
@@ -518,6 +562,19 @@ export default function TeachPendantPage() {
           >
             <RoboScene robotId={robotId} q={activeQ} viewPreset={viewPreset}>
               <RobotModel q={activeQ} />
+              <DraggableTarget3D
+                target={manualTarget}
+                reachable={!jogWarning}
+                visible={jogMode === 'manual' && !isPlaying}
+                labelPrefix="Gripper"
+                onDragStart={() => {
+                  isDraggingGripperRef.current = true;
+                  setIsPlaying(false);
+                  setPlaybackActive(false);
+                }}
+                onDragEnd={handleManualDragEnd}
+                onChangeTarget={handleManualGripperDrag}
+              />
               <TrajectoryPath3D
                 waypoints={waypoints}
                 plan={plan}
@@ -713,6 +770,22 @@ export default function TeachPendantPage() {
                         >
                           XYZ (IK)
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsPlaying(false);
+                            setPlaybackActive(false);
+                            setJogMode('manual');
+                            setJogWarning(null);
+                          }}
+                          className={`rounded px-2 py-0.5 font-semibold ${
+                            jogMode === 'manual'
+                              ? 'bg-white text-slate-900 shadow-sm'
+                              : 'text-slate-600'
+                          }`}
+                        >
+                          Manual
+                        </button>
                       </div>
 
                       <button
@@ -777,7 +850,7 @@ export default function TeachPendantPage() {
                           );
                         })}
                       </div>
-                    ) : (
+                    ) : jogMode === 'cartesian' ? (
                       <div className="space-y-1.5">
                         {['x', 'y', 'z'].map((axis) => (
                           <div
@@ -811,6 +884,24 @@ export default function TeachPendantPage() {
                             </div>
                           </div>
                         ))}
+                        {jogWarning && (
+                          <div className="rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-900">
+                            {jogWarning}
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-2 text-[11px]">
+                        <p className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-emerald-950 leading-snug">
+                          Drag the <strong>Gripper</strong> 3D gizmo in the viewport, then click{' '}
+                          <strong>Record</strong> to add waypoints to the path.
+                        </p>
+                        <div className="flex items-center justify-between font-mono text-slate-700 tabular-nums">
+                          <span>
+                            TCP: ({fkOut.position.x.toFixed(2)}, {fkOut.position.y.toFixed(2)},{' '}
+                            {fkOut.position.z.toFixed(2)}) m
+                          </span>
+                        </div>
                         {jogWarning && (
                           <div className="rounded bg-amber-50 px-2 py-1 text-[10px] text-amber-900">
                             {jogWarning}
@@ -1133,6 +1224,22 @@ export default function TeachPendantPage() {
                 >
                   Cartesian (XYZ)
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setPlaybackActive(false);
+                    setJogMode('manual');
+                    setJogWarning(null);
+                  }}
+                  className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                    jogMode === 'manual'
+                      ? 'bg-white text-slate-900 shadow-sm'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  Manual
+                </button>
               </div>
             </div>
 
@@ -1225,7 +1332,7 @@ export default function TeachPendantPage() {
                   })}
                 </div>
               </div>
-            ) : (
+            ) : jogMode === 'cartesian' ? (
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-xs text-slate-600">
                   <span>World Z-Up Cartesian Jog (via IK)</span>
@@ -1283,6 +1390,52 @@ export default function TeachPendantPage() {
                       </div>
                     </div>
                   ))}
+                </div>
+
+                {jogWarning && (
+                  <div className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] text-amber-950">
+                    {jogWarning}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between text-xs text-slate-600">
+                  <span>Lead-Through Teaching (Drag Gripper in 3D)</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPlaying(false);
+                      setPlaybackActive(false);
+                      resetRobotHome(robotId);
+                    }}
+                    className="inline-flex items-center gap-1 text-sky-700 font-medium hover:text-sky-900"
+                  >
+                    <RotateCcw className="h-3 w-3" />
+                    Home
+                  </button>
+                </div>
+
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950 space-y-2">
+                  <p>
+                    Drag the 3-axis <strong>Gripper</strong> gizmo directly in the 3D viewport to
+                    position the end-effector, then click <strong>Record</strong> to add waypoints
+                    to the path.
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-emerald-200/70 font-mono text-[11px] tabular-nums">
+                    <span>
+                      TCP: ({fkOut.position.x.toFixed(3)}, {fkOut.position.y.toFixed(3)},{' '}
+                      {fkOut.position.z.toFixed(3)}) m
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleRecordWaypoint}
+                      className="inline-flex items-center gap-1 rounded-md bg-slate-900 px-2.5 py-1 font-sans text-xs font-semibold text-white hover:bg-slate-800"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Record Waypoint
+                    </button>
+                  </div>
                 </div>
 
                 {jogWarning && (
@@ -1381,6 +1534,18 @@ export default function TeachPendantPage() {
                 Waypoints ({waypoints.length})
               </span>
               <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPlaying(false);
+                    setPlaybackActive(false);
+                    setActiveWaypointIdx(null);
+                    setWaypoints([]);
+                  }}
+                  className="rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Clear
+                </button>
                 <button
                   type="button"
                   onClick={() => {

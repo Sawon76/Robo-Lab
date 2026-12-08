@@ -333,3 +333,44 @@ export function PartLabels3D({ robotId, q, visible, labelSize = 13 }) {
     </group>
   );
 }
+
+/**
+ * Renders a floating 3D name badge directly on the currently clicked robot part.
+ */
+export function SelectedPartLabel3D({ robotId, q, selectedPartId, parts }) {
+  const anchor = useMemo(() => {
+    if (!selectedPartId) return null;
+    const anchors = getPartLabelAnchors(robotId, q);
+    return anchors.find((a) => a.id === selectedPartId) || null;
+  }, [robotId, q, selectedPartId]);
+
+  const part = selectedPartId && parts ? parts[selectedPartId] : null;
+  if (!anchor || !part) return null;
+
+  const jointColor =
+    part.jointIndex !== null && part.jointIndex !== undefined
+      ? JOINT_COLORS[part.jointIndex]
+      : null;
+
+  return (
+    <group position={anchor.pos}>
+      <mesh>
+        <sphereGeometry args={[0.022, 12, 12]} />
+        <meshBasicMaterial color="#0284c7" />
+      </mesh>
+      <SceneLabel3D>
+        <div className="pointer-events-none inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-sky-300 bg-white/95 px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-md">
+          {jointColor && (
+            <span
+              className="rounded px-1 py-0.5 text-[10px] font-bold text-white"
+              style={{ backgroundColor: jointColor.hex }}
+            >
+              {jointColor.tag}
+            </span>
+          )}
+          <span>{part.name}</span>
+        </div>
+      </SceneLabel3D>
+    </group>
+  );
+}
