@@ -674,15 +674,7 @@ export default function LearnPage() {
               {/* Bottom-Right (Full Screen View): Task, Speed, Video Download & Caption Dock */}
               {isFullscreen && (
                 <div className="pointer-events-auto w-full sm:w-auto sm:max-w-xl rounded-xl border border-slate-200 bg-white/95 p-3 shadow-lg space-y-2.5">
-                  {selectedPartId && !(tourActive && evalState?.showPartLabels) && (
-                <SelectedPartLabel3D
-                  robotId={robotId}
-                  q={activeQ}
-                  selectedPartId={selectedPartId}
-                  parts={robotConfig.parts}
-                />
-              )}
-              {tourActive && evalState && (
+                  {tourActive && evalState && (
                     <div className="rounded-lg bg-slate-900 px-3 py-2 text-xs text-white">
                       <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-sky-300">
                         <span>
