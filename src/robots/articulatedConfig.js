@@ -1,0 +1,68 @@
+import { KINEMATICS_META, LIMITS } from '../kinematics/articulated.js';
+
+export const articulatedConfig = {
+  id: 'articulated',
+  name: 'Articulated',
+  shortName: 'Articulated (RRR)',
+  configuration: 'RRR',
+  tagline: 'Human-arm-inspired 3-revolute chain offering high dexterity around obstacles.',
+  envelopeShape: 'Swept crescent-toroid shell',
+  approxVolumeText: '≈ 11.4 m³ (with inner dead zone & shoulder cut)',
+  joints: KINEMATICS_META.joints,
+  limits: LIMITS,
+  lengths: KINEMATICS_META.lengths,
+  parts: {
+    base: {
+      id: 'base',
+      name: 'Bolted Pedestal Base',
+      job: 'Supports all dynamic arm loads and houses the base servo power bus.',
+      jointType: 'Fixed Structural Base',
+      motionAxis: 'None (stationary base)',
+      jointIndex: null,
+    },
+    waist: {
+      id: 'waist',
+      name: 'Rotating Waist Turret',
+      job: 'Rotates the shoulder clevis around the vertical Z axis by θ₁.',
+      jointType: 'Revolute (R) — Waist Rotation',
+      motionAxis: 'Rotation around World Z axis ([-150°, +150°])',
+      jointIndex: 0,
+    },
+    upperArm: {
+      id: 'upperArm',
+      name: 'Upper Arm (L₁ = 1.00 m)',
+      job: 'Pitches from the shoulder pivot (h = 0.8 m) by angle θ₂ above horizontal.',
+      jointType: 'Revolute (R) — Shoulder Pitch',
+      motionAxis: 'Rotation around horizontal shoulder axis ([0°, +120°])',
+      jointIndex: 1,
+    },
+    forearm: {
+      id: 'forearm',
+      name: 'Forearm (L₂ = 0.85 m)',
+      job: 'Articulates relative to the upper arm by θ₃ to position the wrist in 3D space.',
+      jointType: 'Revolute (R) — Relative Elbow Pitch',
+      motionAxis: 'Rotation around elbow axis ([-135°, -10°])',
+      jointIndex: 2,
+    },
+    gripper: {
+      id: 'gripper',
+      name: 'Two-Finger Parallel Gripper',
+      job: 'Hangs vertically below the wrist point for palletizing cartons.',
+      jointType: 'End-Effector (2-Jaw)',
+      motionAxis: 'Jaw open/close perpendicular to vertical axis',
+      jointIndex: null,
+    },
+  },
+  task: {
+    title: 'Palletizing',
+    summary: 'Picks boxes from an incoming conveyor and stacks them cleanly onto a pallet.',
+    pick: { x: 1.05, y: -0.55, z: 0.45 },
+    place: { x: 0.65, y: 1.05, z: 0.72 },
+    safeZ: 1.35,
+  },
+  examples: [
+    { label: 'Nominal Pose', q: [0, 45, -65] },
+    { label: 'Low Forward Reach', q: [-40, 15, -30] },
+    { label: 'Reach Over Back', q: [30, 110, -15] },
+  ],
+};

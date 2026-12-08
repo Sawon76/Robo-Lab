@@ -1,0 +1,68 @@
+import { KINEMATICS_META, LIMITS } from '../kinematics/scara.js';
+
+export const scaraConfig = {
+  id: 'scara',
+  name: 'SCARA',
+  shortName: 'SCARA (RRP)',
+  configuration: 'RRP',
+  tagline: 'Selective Compliance Assembly Robot Arm: rigid vertically, compliant horizontally.',
+  envelopeShape: 'Kidney-shaped prism (with θ₂ = 0° outer arc)',
+  approxVolumeText: '≈ 4.35 m² area × 0.8 m stroke ≈ 3.48 m³',
+  joints: KINEMATICS_META.joints,
+  limits: LIMITS,
+  lengths: KINEMATICS_META.lengths,
+  parts: {
+    base: {
+      id: 'base',
+      name: 'Pedestal & Umbilical Mast',
+      job: 'Supports the horizontal shoulder link high above the assembly worktable.',
+      jointType: 'Fixed Structural Pedestal',
+      motionAxis: 'None (stationary base)',
+      jointIndex: null,
+    },
+    arm1: {
+      id: 'arm1',
+      name: 'Inner Shoulder Arm (L₁ = 1.00 m)',
+      job: 'Sweeps horizontally around the pedestal Z axis by shoulder angle θ₁.',
+      jointType: 'Revolute (R) — Shoulder Swivel',
+      motionAxis: 'Rotation around vertical Z axis ([-110°, +110°])',
+      jointIndex: 0,
+    },
+    arm2: {
+      id: 'arm2',
+      name: 'Outer Elbow Arm (L₂ = 0.75 m)',
+      job: 'Rotates horizontally relative to Arm 1 by elbow angle θ₂.',
+      jointType: 'Revolute (R) — Elbow Swivel',
+      motionAxis: 'Rotation around vertical elbow axis ([-140°, +140°])',
+      jointIndex: 1,
+    },
+    quill: {
+      id: 'quill',
+      name: 'Vertical Ball-Screw Quill',
+      job: 'Translates vertically through the outer arm to set wrist height z.',
+      jointType: 'Prismatic (P) — Vertical Quill',
+      motionAxis: 'Translation along vertical Z axis ([0.20, 1.00] m)',
+      jointIndex: 2,
+    },
+    gripper: {
+      id: 'gripper',
+      name: 'Precision Assembly Gripper',
+      job: 'Hangs vertically below the wrist point for rapid PCB component insertion.',
+      jointType: 'End-Effector (2-Jaw)',
+      motionAxis: 'Jaw open/close perpendicular to vertical axis',
+      jointIndex: null,
+    },
+  },
+  task: {
+    title: 'PCB Assembly',
+    summary: 'Picks surface-mount modules from a tray and inserts them vertically onto a circuit board.',
+    pick: { x: 1.05, y: -0.55, z: 0.38 },
+    place: { x: 0.95, y: 0.65, z: 0.44 },
+    safeZ: 0.82,
+  },
+  examples: [
+    { label: 'Home Right-Arm', q: [25, -50, 0.6] },
+    { label: 'Left-Arm Mirror', q: [-35, 50, 0.6] },
+    { label: 'Straight Elbow (Singularity)', q: [0, 0, 0.5] },
+  ],
+};

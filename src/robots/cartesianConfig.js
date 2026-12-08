@@ -1,0 +1,68 @@
+import { KINEMATICS_META, LIMITS } from '../kinematics/cartesian.js';
+
+export const cartesianConfig = {
+  id: 'cartesian',
+  name: 'Cartesian',
+  shortName: 'Cartesian (PPP)',
+  configuration: 'PPP',
+  tagline: 'Three perpendicular linear slides forming a rigid rectangular gantry.',
+  envelopeShape: 'Rectangular prism (cuboid)',
+  approxVolumeText: '2.0 × 1.6 × 1.35 ≈ 4.32 m³',
+  joints: KINEMATICS_META.joints,
+  limits: LIMITS,
+  lengths: KINEMATICS_META.lengths,
+  parts: {
+    base: {
+      id: 'base',
+      name: 'Gantry Columns & Floor Plates',
+      job: 'Supports the overhead bridge rails rigidly on four bolted steel columns.',
+      jointType: 'Fixed Structural Frame',
+      motionAxis: 'None (stationary base)',
+      jointIndex: null,
+    },
+    xCarriage: {
+      id: 'xCarriage',
+      name: 'X-Axis Overhead Bridge',
+      job: 'Translates the Y-rail bridge back and forth along the world X axis.',
+      jointType: 'Prismatic (P) — Linear Guide & Ball Screw',
+      motionAxis: 'World X axis ([-1.0, +1.0] m)',
+      jointIndex: 0,
+    },
+    yCarriage: {
+      id: 'yCarriage',
+      name: 'Y-Axis Cross Carriage',
+      job: 'Carries the vertical Z-ram across the overhead bridge along the world Y axis.',
+      jointType: 'Prismatic (P) — Linear Carriage',
+      motionAxis: 'World Y axis ([-0.8, +0.8] m)',
+      jointIndex: 1,
+    },
+    zQuill: {
+      id: 'zQuill',
+      name: 'Z-Axis Vertical Ram',
+      job: 'Raises and lowers the wrist flange vertically to reach target height z.',
+      jointType: 'Prismatic (P) — Vertical Slide',
+      motionAxis: 'World Z axis ([0.25, 1.60] m)',
+      jointIndex: 2,
+    },
+    gripper: {
+      id: 'gripper',
+      name: 'Two-Finger Parallel Gripper',
+      job: 'Hangs vertically below the wrist point to grasp and place parts.',
+      jointType: 'End-Effector (2-Jaw)',
+      motionAxis: 'Jaw open/close perpendicular to vertical axis',
+      jointIndex: null,
+    },
+  },
+  task: {
+    title: 'Pick-and-Place',
+    summary: 'Transfers machined blocks from an input tray to an inspection fixture in straight orthogonal passes.',
+    pick: { x: -0.55, y: -0.35, z: 0.42 },
+    place: { x: 0.55, y: 0.35, z: 0.42 },
+    safeZ: 1.05,
+  },
+  examples: [
+    { label: 'Home Center', q: [0, 0, 0.9] },
+    { label: 'Front-Left Corner', q: [-0.85, -0.65, 0.45] },
+    { label: 'High Rear-Right', q: [0.85, 0.65, 1.45] },
+  ],
+};

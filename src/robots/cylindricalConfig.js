@@ -1,0 +1,68 @@
+import { KINEMATICS_META, LIMITS } from '../kinematics/cylindrical.js';
+
+export const cylindricalConfig = {
+  id: 'cylindrical',
+  name: 'Cylindrical',
+  shortName: 'Cylindrical (RPP)',
+  configuration: 'RPP',
+  tagline: 'Rotating central column with vertical lift and telescoping horizontal reach.',
+  envelopeShape: 'Hollow cylinder sector (300° sweep)',
+  approxVolumeText: '(300°/360°) × π(1.6² − 0.6²) × 1.3 ≈ 7.49 m³',
+  joints: KINEMATICS_META.joints,
+  limits: LIMITS,
+  lengths: KINEMATICS_META.lengths,
+  parts: {
+    base: {
+      id: 'base',
+      name: 'Bolted Pedestal Base',
+      job: 'Anchors the robot to the cell floor and houses the main slewing ring.',
+      jointType: 'Fixed Structural Base',
+      motionAxis: 'None (stationary base)',
+      jointIndex: null,
+    },
+    column: {
+      id: 'column',
+      name: 'Rotating Twin-Rail Column',
+      job: 'Rotates the entire arm assembly around the vertical Z axis by angle θ.',
+      jointType: 'Revolute (R) — Rotary Waist',
+      motionAxis: 'Rotation around World Z axis ([-150°, +150°])',
+      jointIndex: 0,
+    },
+    carriage: {
+      id: 'carriage',
+      name: 'Vertical Lift Carriage',
+      job: 'Slides up and down the rotating column along a precision leadscrew.',
+      jointType: 'Prismatic (P) — Vertical Slide',
+      motionAxis: 'Translation along World Z axis ([0.30, 1.60] m)',
+      jointIndex: 1,
+    },
+    arm: {
+      id: 'arm',
+      name: 'Radial Telescoping Boom',
+      job: 'Extends and retracts the wrist radially outward from the column axis.',
+      jointType: 'Prismatic (P) — Radial Slide',
+      motionAxis: 'Translation along rotated radial axis r ([0.60, 1.60] m)',
+      jointIndex: 2,
+    },
+    gripper: {
+      id: 'gripper',
+      name: 'Two-Finger Parallel Gripper',
+      job: 'Hangs vertically below the wrist point to load and unload cylindrical chucks.',
+      jointType: 'End-Effector (2-Jaw)',
+      motionAxis: 'Jaw open/close perpendicular to vertical axis',
+      jointIndex: null,
+    },
+  },
+  task: {
+    title: 'Machine Tending',
+    summary: 'Picks raw billets from a feeder rack and loads them into a CNC lathe chuck.',
+    pick: { x: 0.95, y: -0.65, z: 0.55 },
+    place: { x: 0.5, y: 1.05, z: 0.85 },
+    safeZ: 1.25,
+  },
+  examples: [
+    { label: 'Home Radial', q: [0, 0.9, 1.0] },
+    { label: 'Compact Low', q: [-90, 0.4, 0.65] },
+    { label: 'Extended High', q: [110, 1.45, 1.5] },
+  ],
+};

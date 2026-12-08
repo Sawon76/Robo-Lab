@@ -1,0 +1,68 @@
+import { KINEMATICS_META, LIMITS } from '../kinematics/spherical.js';
+
+export const sphericalConfig = {
+  id: 'spherical',
+  name: 'Spherical',
+  shortName: 'Spherical (RRP)',
+  configuration: 'RRP',
+  tagline: 'Waist turret and pitching shoulder supporting a telescoping linear boom.',
+  envelopeShape: 'Partial hollow spherical shell',
+  approxVolumeText: '∫ dθ ∫ cos(φ)dφ ∫ r²dr ≈ 8.21 m³',
+  joints: KINEMATICS_META.joints,
+  limits: LIMITS,
+  lengths: KINEMATICS_META.lengths,
+  parts: {
+    base: {
+      id: 'base',
+      name: 'Bolted Turret Pedestal',
+      job: 'Anchors the robot and supports the waist slewing bearing at floor level.',
+      jointType: 'Fixed Structural Base',
+      motionAxis: 'None (stationary base)',
+      jointIndex: null,
+    },
+    turret: {
+      id: 'turret',
+      name: 'Rotating Waist Yoke',
+      job: 'Swings the shoulder pivot around the vertical Z axis up to ±150°.',
+      jointType: 'Revolute (R) — Waist Rotation',
+      motionAxis: 'Rotation around World Z axis ([-150°, +150°])',
+      jointIndex: 0,
+    },
+    shoulder: {
+      id: 'shoulder',
+      name: 'Tilting Shoulder Cradle',
+      job: 'Pitches the telescoping boom up and down at shoulder height h = 0.9 m.',
+      jointType: 'Revolute (R) — Shoulder Elevation',
+      motionAxis: 'Pitch around horizontal shoulder axis ([-25°, +60°])',
+      jointIndex: 1,
+    },
+    boom: {
+      id: 'boom',
+      name: 'Telescoping Boom',
+      job: 'Extends radially outward along the elevated boom axis to reach target radius r.',
+      jointType: 'Prismatic (P) — Telescoping Slide',
+      motionAxis: 'Translation along boom centerline ([0.70, 1.70] m)',
+      jointIndex: 2,
+    },
+    gripper: {
+      id: 'gripper',
+      name: 'Self-Leveling Vertical Gripper',
+      job: 'Hangs vertically below the wrist point regardless of boom elevation φ.',
+      jointType: 'End-Effector (2-Jaw)',
+      motionAxis: 'Jaw open/close perpendicular to vertical axis',
+      jointIndex: null,
+    },
+  },
+  task: {
+    title: 'Casting Unloading',
+    summary: 'Reaches into a die-casting press, extracts a hot casting, and deposits it in a quench bin.',
+    pick: { x: 1.15, y: -0.45, z: 0.95 },
+    place: { x: 0.45, y: 1.15, z: 0.65 },
+    safeZ: 1.45,
+  },
+  examples: [
+    { label: 'Home Elevated', q: [0, 20, 1.1] },
+    { label: 'Low Dip', q: [-65, -20, 1.45] },
+    { label: 'High Reach', q: [90, 55, 1.55] },
+  ],
+};
